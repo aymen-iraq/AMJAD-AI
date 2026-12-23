@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">أمجد AI</string>
+    <string name="accessibility_service_label">التحكم عبر التطبيقات — أمجد AI</string>
+    <string name="accessibility_service_description">يسمح لتطبيق أمجد AI بقراءة عناصر الشاشة المسموح بها وتنفيذ الإجراءات المصرح بها فقط عند التفعيل. يتم حظر حقول كلمات المرور والتطبيقات الحساسة.</string>
+</resources>

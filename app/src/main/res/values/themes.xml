@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.AmjadAI" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#FF06040A</item>
+        <item name="android:navigationBarColor">#FF06040A</item>
+        <item name="android:windowBackground">#FF06040A</item>
+    </style>
+</resources>

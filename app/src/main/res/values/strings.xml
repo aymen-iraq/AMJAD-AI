@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">AMJAD AI</string>
+    <string name="accessibility_service_label">AMJAD AI Cross-App Control</string>
+    <string name="accessibility_service_description">Allows AMJAD AI to read permitted screen elements and perform authorized actions when activated by the user. Password fields and sensitive apps are blocked.</string>
+</resources>
