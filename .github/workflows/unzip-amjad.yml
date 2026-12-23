@@ -1,0 +1,66 @@
+
+name: Extract AMJAD AI ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "AMJAD-AI-Fixed.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Find and extract ZIP
+        run: |
+          ZIP_FILE="AMJAD-AI-Fixed.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: ZIP file not found!"
+            ls -la
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          archive = Path("AMJAD-AI-Fixed.zip")
+          destination = Path("extracted").resolve()
+
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  target = (destination / item.filename).resolve()
+                  if target != destination and destination not in target.parents:
+                      raise ValueError("Unsafe ZIP path detected")
+              z.extractall(destination)
+
+          print("ZIP extracted successfully")
+          PY
+
+      - name: Copy project files
+        run: |
+          cp -a extracted/. .
+          rm -rf extracted
+          git reset -- AMJAD-AI-Fixed.zip || true
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract AMJAD AI project"
+            git push
+          else
+            echo "No changes to commit"
+          fi
