@@ -26,7 +26,7 @@ jobs:
   build:
     name: Build debug APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Checkout source
@@ -38,26 +38,38 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools,platforms;android-35,build-tools;35.0.0"
+
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
 
-      - name: Check Gradle environment
+      - name: Check project and toolchain
+        shell: bash
         run: |
+          set -euo pipefail
           java -version
           gradle --version
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
+          test -d "$ANDROID_HOME/platforms/android-35"
 
       - name: Run unit tests and build APK
-        run: |
-          gradle --no-daemon testDebugUnitTest :app:assembleDebug
+        run: gradle --no-daemon --stacktrace testDebugUnitTest :app:assembleDebug
 
       - name: Upload debug APK
         if: success()
