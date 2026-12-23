@@ -14,7 +14,6 @@ room = "2.6.1"
 datastore = "1.1.1"
 work = "2.10.0"
 retrofit = "2.11.0"
-retrofitKotlinxSerializationConverter = "1.0.0"
 okhttp = "4.12.0"
 kotlinxSerialization = "1.7.3"
 media3 = "1.5.1"
@@ -63,7 +62,7 @@ security-crypto = { group = "androidx.security", name = "security-crypto", versi
 work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 
 retrofit-core = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
-retrofit-kotlinx-serialization = { group = "com.jakewharton.retrofit", name = "retrofit2-kotlinx-serialization-converter", version.ref = "retrofitKotlinxSerializationConverter" }
+retrofit-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "converter-kotlinx-serialization", version.ref = "retrofit" }
 okhttp-core = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 
 media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
