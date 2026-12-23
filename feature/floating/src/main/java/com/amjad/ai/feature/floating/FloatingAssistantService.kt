@@ -27,10 +27,22 @@ object FloatingServiceState {
     private val _running = MutableStateFlow(false)
     val running: StateFlow<Boolean> = _running.asStateFlow()
 
+    private val _lastError = MutableStateFlow<String?>(null)
+    val lastError: StateFlow<String?> = _lastError.asStateFlow()
+
     @Volatile private var stopHandler: (() -> Unit)? = null
 
     internal fun setRunning(value: Boolean) {
         _running.value = value
+    }
+
+    internal fun clearError() {
+        _lastError.value = null
+    }
+
+    internal fun setError(message: String) {
+        _lastError.value = message
+        _running.value = false
     }
 
     fun installStopHandler(handler: (() -> Unit)?) {
@@ -42,32 +54,41 @@ object FloatingServiceState {
     }
 }
 
-/**
- * Foreground overlay service providing a draggable AMJAD AI floating orb
- * using supported Android TYPE_APPLICATION_OVERLAY APIs.
- */
 class FloatingAssistantService : Service() {
-
     private var windowManager: WindowManager? = null
     private var rootView: View? = null
     private var expanded = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_NOT_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int =
+        START_NOT_STICKY
 
     override fun onCreate() {
         super.onCreate()
-        ensureChannel()
-        startForeground(AmjadConstants.NOTIFICATION_ID_FLOATING, buildNotification())
+        try {
+            ensureChannel()
+            startForeground(AmjadConstants.NOTIFICATION_ID_FLOATING, buildNotification())
 
-        if (!Settings.canDrawOverlays(this)) {
+            if (!Settings.canDrawOverlays(this)) {
+                FloatingServiceState.setError("Android overlay permission is not granted.")
+                stopSelf()
+                return
+            }
+
+            windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+            showOverlay()
+            FloatingServiceState.setRunning(true)
+            FloatingServiceState.clearError()
+        } catch (error: Exception) {
+            FloatingServiceState.setError(
+                error.message ?: error.javaClass.simpleName
+            )
+            rootView?.let { view -> runCatching { windowManager?.removeView(view) } }
+            rootView = null
+            stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
-            return
         }
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        showOverlay()
-        FloatingServiceState.setRunning(true)
     }
 
     private fun ensureChannel() {
@@ -91,6 +112,7 @@ class FloatingAssistantService : Service() {
             .build()
 
     private fun showOverlay() {
+        val manager = windowManager ?: error("Android WindowManager is unavailable")
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -149,15 +171,19 @@ class FloatingAssistantService : Service() {
         container.addView(openAppLabel)
         container.addView(stopLabel)
 
-        var startX = 0; var startY = 0
-        var touchX = 0f; var touchY = 0f
+        var startX = 0
+        var startY = 0
+        var touchX = 0f
+        var touchY = 0f
         var moved = false
 
         container.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    startX = params.x; startY = params.y
-                    touchX = event.rawX; touchY = event.rawY
+                    startX = params.x
+                    startY = params.y
+                    touchX = event.rawX
+                    touchY = event.rawY
                     moved = false
                     true
                 }
@@ -167,15 +193,15 @@ class FloatingAssistantService : Service() {
                     if (kotlin.math.abs(dx) > 8 || kotlin.math.abs(dy) > 8) moved = true
                     params.x = startX + dx
                     params.y = startY + dy
-                    windowManager?.updateViewLayout(container, params)
+                    manager.updateViewLayout(container, params)
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!moved) {
                         expanded = !expanded
-                        val vis = if (expanded) View.VISIBLE else View.GONE
-                        openAppLabel.visibility = vis
-                        stopLabel.visibility = vis
+                        val visibility = if (expanded) View.VISIBLE else View.GONE
+                        openAppLabel.visibility = visibility
+                        stopLabel.visibility = visibility
                     }
                     true
                 }
@@ -183,14 +209,14 @@ class FloatingAssistantService : Service() {
             }
         }
 
+        manager.addView(container, params)
         rootView = container
-        windowManager?.addView(container, params)
     }
 
     override fun onDestroy() {
-        super.onDestroy()
         rootView?.let { view -> runCatching { windowManager?.removeView(view) } }
         rootView = null
         FloatingServiceState.setRunning(false)
+        super.onDestroy()
     }
 }
