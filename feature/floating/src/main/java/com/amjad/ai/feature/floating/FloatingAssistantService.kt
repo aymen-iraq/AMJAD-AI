@@ -36,7 +36,7 @@ object FloatingServiceState {
         _running.value = value
     }
 
-    internal fun clearError() {
+    fun clearError() {
         _lastError.value = null
     }
 
